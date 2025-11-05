@@ -1,0 +1,511 @@
+Metadata-Version: 2.4
+Name: poddeploy
+Version: 1.0.0
+Summary: Automated Podman container build and deployment system
+Author: PodDeploy Team
+License-Expression: MIT
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: Topic :: Software Development :: Build Tools
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Operating System :: OS Independent
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: fastapi>=0.104.1
+Requires-Dist: uvicorn[standard]>=0.24.0
+Requires-Dist: pydantic>=2.5.0
+Requires-Dist: pydantic-settings>=2.1.0
+Requires-Dist: podman>=4.7.0
+Requires-Dist: requests>=2.31.0
+Requires-Dist: sqlalchemy>=2.0.23
+Requires-Dist: alembic>=1.12.1
+Requires-Dist: PyGithub>=2.1.1
+Requires-Dist: cryptography>=41.0.7
+Requires-Dist: celery>=5.3.4
+Requires-Dist: redis>=5.0.1
+Requires-Dist: prometheus-client>=0.19.0
+Requires-Dist: structlog>=23.2.0
+Requires-Dist: python-json-logger>=2.0.7
+Requires-Dist: websockets>=12.0
+Requires-Dist: python-socketio>=5.10.0
+Requires-Dist: click>=8.1.7
+Requires-Dist: rich>=13.7.0
+Requires-Dist: tabulate>=0.9.0
+Requires-Dist: python-jose[cryptography]>=3.3.0
+Requires-Dist: passlib[bcrypt]>=1.7.4
+Requires-Dist: python-multipart>=0.0.6
+Requires-Dist: python-dotenv>=1.0.0
+Requires-Dist: pyyaml>=6.0.1
+Requires-Dist: jinja2>=3.1.2
+Requires-Dist: aiofiles>=23.2.1
+Requires-Dist: httpx>=0.25.2
+Requires-Dist: GitPython>=3.1.40
+Provides-Extra: dev
+Requires-Dist: pytest>=7.4.3; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.21.1; extra == "dev"
+Requires-Dist: pytest-cov>=4.1.0; extra == "dev"
+Requires-Dist: pytest-mock>=3.12.0; extra == "dev"
+Requires-Dist: fakeredis>=2.20.0; extra == "dev"
+Requires-Dist: black>=23.12.0; extra == "dev"
+Requires-Dist: ruff>=0.1.7; extra == "dev"
+Requires-Dist: mypy>=1.7.1; extra == "dev"
+Requires-Dist: pre-commit>=3.5.0; extra == "dev"
+Provides-Extra: postgres
+Requires-Dist: asyncpg>=0.29.0; extra == "postgres"
+Provides-Extra: sqlite
+Requires-Dist: aiosqlite>=0.19.0; extra == "sqlite"
+Dynamic: license-file
+
+# PodDeploy 🚀
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+
+**PodDeploy** is a production-grade, cross-platform automation system that automatically builds and pushes Podman container images whenever code is committed to a GitHub repository. Built for real-world DevOps environments with comprehensive error handling, monitoring, and recovery features.
+
+## ✨ Features
+
+### Core Capabilities
+- 🐙 **GitHub Integration**: Automatic builds triggered by webhooks (push, tag, release events)
+- 🔄 **Cross-Platform**: Works seamlessly on macOS, Linux, and Windows Podman installations
+- 🏗️ **Robust Build Pipeline**: Queue management, retry logic, and concurrent build support
+- 📦 **Container Registry Support**: Automatic image push to Docker Hub, Quay.io, or private registries
+- 🔐 **Security**: Webhook signature verification, API authentication, encrypted secrets
+
+### Monitoring & Operations
+- 📊 **Real-Time Dashboard**: Web UI with live build status and logs
+- 📈 **Prometheus Metrics**: Comprehensive metrics for monitoring and alerting
+- 🏥 **Health Checks**: System health endpoints for load balancers and orchestrators
+- 📝 **Structured Logging**: JSON logging with correlation IDs for debugging
+- 🔔 **Build Notifications**: Track build progress and receive status updates
+
+### Developer Experience
+- 💻 **CLI Interface**: Full-featured command-line tool for management
+- 🌐 **REST API**: Complete API for integration with other tools
+- 🗄️ **Database Support**: SQLite for development, PostgreSQL for production
+- 📖 **Comprehensive Documentation**: API docs, deployment guides, and examples
+- 🧪 **Test Coverage**: Extensive unit and integration tests
+
+## 🏗️ Architecture
+
+```
+┌─────────────┐         ┌──────────────┐         ┌─────────────┐
+│   GitHub    │────────>│  PodDeploy   │────────>│   Podman    │
+│  Webhooks   │         │    Server    │         │   Engine    │
+└─────────────┘         └──────────────┘         └─────────────┘
+                               │                         │
+                               ▼                         ▼
+                        ┌──────────────┐         ┌─────────────┐
+                        │  PostgreSQL  │         │  Container  │
+                        │   Database   │         │  Registry   │
+                        └──────────────┘         └─────────────┘
+                               │
+                               ▼
+                        ┌──────────────┐
+                        │    Redis     │
+                        │  Task Queue  │
+                        └──────────────┘
+```
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Python 3.9 or higher
+- Podman 4.0+ installed and running
+- Redis (optional, for distributed builds)
+- PostgreSQL (optional, SQLite used by default)
+
+### Installation
+
+1. **Clone the repository:**
+```bash
+git clone https://github.com/yourusername/poddeploy.git
+cd PodDeploy
+```
+
+2. **Create virtual environment:**
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+```
+
+3. **Install dependencies:**
+```bash
+pip install -e .
+# For development:
+pip install -e ".[dev]"
+```
+
+4. **Configure environment:**
+```bash
+cp .env.example .env
+# Edit .env with your settings
+```
+
+5. **Initialize database:**
+```bash
+poddeploy init
+```
+
+### Platform-Specific Setup
+
+#### macOS
+```bash
+# Install Podman
+brew install podman
+
+# Initialize Podman machine
+podman machine init
+podman machine start
+
+# Set socket path in .env
+export PODMAN_SOCKET_PATH="unix:///Users/$USER/.local/share/containers/podman/machine/podman-machine-default/podman.sock"
+```
+
+#### Linux
+```bash
+# Install Podman
+sudo apt-get install -y podman  # Debian/Ubuntu
+# or
+sudo dnf install -y podman      # Fedora/RHEL
+
+# Enable Podman socket
+systemctl --user enable --now podman.socket
+
+# Set socket path in .env
+export PODMAN_SOCKET_PATH="unix:///run/user/$(id -u)/podman/podman.sock"
+```
+
+#### Windows
+```bash
+# Install Podman Desktop or Podman CLI
+# Start Podman machine
+
+# Set socket path in .env
+set PODMAN_SOCKET_PATH=npipe:////./pipe/podman-machine-default
+```
+
+## 💻 Usage
+
+### Start the Server
+
+```bash
+# Development mode
+poddeploy server --reload
+
+# Production mode
+poddeploy server --host 0.0.0.0 --port 8080
+```
+
+### Start Worker (for distributed builds)
+
+```bash
+poddeploy worker
+```
+
+### Using Docker Compose
+
+```bash
+# Start all services
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+### CLI Commands
+
+```bash
+# Check system status
+poddeploy status
+
+# List builds
+poddeploy build list
+poddeploy build list --repository myorg/myrepo --status success
+
+# View build details
+poddeploy build show <build-id>
+
+# Trigger manual build
+poddeploy build trigger \
+  --repository myorg/myrepo \
+  --branch main \
+  --commit abc123 \
+  --tag myimage:latest
+
+# Cancel build
+poddeploy build cancel <build-id>
+
+# Repository management
+poddeploy repo list
+poddeploy repo add --name myorg/myrepo --url https://github.com/myorg/myrepo.git --image myimage
+poddeploy repo remove myorg/myrepo
+```
+
+## 📖 Configuration
+
+### Environment Variables
+
+Create a `.env` file with the following configuration:
+
+```bash
+# Application Settings
+PODDEPLOY_ENV=production
+PODDEPLOY_DEBUG=false
+PODDEPLOY_HOST=0.0.0.0
+PODDEPLOY_PORT=8080
+
+# Database
+DATABASE_URL=postgresql+asyncpg://user:password@localhost/poddeploy
+
+# Redis
+REDIS_URL=redis://localhost:6379/0
+
+# Podman
+PODMAN_SOCKET_PATH=unix:///run/podman/podman.sock
+
+# GitHub
+GITHUB_WEBHOOK_SECRET=your-webhook-secret
+GITHUB_ACCESS_TOKEN=ghp_your_token
+
+# Security
+SECRET_KEY=generate-a-secure-random-key
+API_KEY=your-api-key
+
+# Container Registry
+REGISTRY_URL=docker.io
+REGISTRY_USERNAME=your-username
+REGISTRY_PASSWORD=your-password
+
+# Build Settings
+MAX_CONCURRENT_BUILDS=3
+BUILD_TIMEOUT=3600
+RETRY_ATTEMPTS=3
+```
+
+### Repository Configuration
+
+Add a repository via API or CLI:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/repositories \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "myorg/myrepo",
+    "url": "https://github.com/myorg/myrepo.git",
+    "image_name": "myorg/myimage",
+    "default_branch": "main",
+    "auto_build": true,
+    "auto_push": true,
+    "build_on_branches": ["main", "develop"],
+    "build_on_tags": true
+  }'
+```
+
+## 🔗 GitHub Webhook Setup
+
+1. **Go to your GitHub repository settings**
+2. **Navigate to Webhooks → Add webhook**
+3. **Configure:**
+   - Payload URL: `https://your-domain.com/api/v1/webhooks/github`
+   - Content type: `application/json`
+   - Secret: Your `GITHUB_WEBHOOK_SECRET` from .env
+   - Events: Push events, Tag events
+
+## 🌐 API Documentation
+
+### Authentication
+
+Include API key in headers:
+```bash
+curl -H "X-API-Key: your-api-key" http://localhost:8080/api/v1/builds
+```
+
+### Endpoints
+
+#### Builds
+- `GET /api/v1/builds` - List builds
+- `POST /api/v1/builds` - Trigger build
+- `GET /api/v1/builds/{id}` - Get build details
+- `GET /api/v1/builds/{id}/logs` - Get build logs
+- `POST /api/v1/builds/{id}/cancel` - Cancel build
+
+#### Repositories
+- `GET /api/v1/repositories` - List repositories
+- `POST /api/v1/repositories` - Create repository
+- `GET /api/v1/repositories/{name}` - Get repository
+- `PATCH /api/v1/repositories/{name}` - Update repository
+- `DELETE /api/v1/repositories/{name}` - Delete repository
+
+#### Webhooks
+- `POST /api/v1/webhooks/github` - GitHub webhook receiver
+
+#### System
+- `GET /health` - Health check
+- `GET /metrics` - Prometheus metrics
+
+## 📊 Dashboard
+
+Access the web dashboard at `http://localhost:8080/`
+
+Features:
+- Real-time build status
+- Build history and logs
+- System health indicators
+- Repository statistics
+- Filter and search capabilities
+
+## 🔍 Monitoring
+
+### Prometheus Metrics
+
+Available at `http://localhost:8080/metrics`
+
+Key metrics:
+- `poddeploy_builds_total` - Total builds by status
+- `poddeploy_build_duration_seconds` - Build duration histogram
+- `poddeploy_builds_in_progress` - Current builds
+- `poddeploy_webhooks_received_total` - Webhook events
+- `poddeploy_podman_operations_total` - Podman API calls
+
+### Health Checks
+
+```bash
+curl http://localhost:8080/health
+```
+
+Returns status of:
+- Database connectivity
+- Podman connectivity
+- Redis connectivity
+
+## 🧪 Testing
+
+```bash
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=src/poddeploy --cov-report=html
+
+# Run specific test file
+pytest tests/test_api.py -v
+
+# Run specific test
+pytest tests/test_api.py::TestBuildAPI::test_create_build -v
+```
+
+## 🔧 Development
+
+### Project Structure
+
+```
+PodDeploy/
+├── src/poddeploy/
+│   ├── cli/              # CLI commands
+│   ├── db/               # Database models
+│   ├── github/           # GitHub integration
+│   ├── monitoring/       # Metrics and health checks
+│   ├── pipeline/         # Build orchestration
+│   ├── podman/           # Podman API client
+│   ├── server/           # FastAPI application
+│   │   ├── api/          # API routes
+│   │   └── static/       # Dashboard files
+│   └── worker/           # Celery worker
+├── tests/                # Test suite
+├── docs/                 # Documentation
+├── requirements.txt      # Dependencies
+├── setup.py             # Package setup
+├── Dockerfile           # Container image
+└── docker-compose.yml   # Service orchestration
+```
+
+### Code Quality
+
+```bash
+# Format code
+black src/ tests/
+
+# Lint code
+ruff check src/ tests/
+
+# Type checking
+mypy src/
+```
+
+## 🐛 Troubleshooting
+
+### Podman Connection Issues
+
+```bash
+# Check Podman is running
+podman info
+
+# Check socket exists (Linux/macOS)
+ls -la /run/podman/podman.sock
+
+# Test connection
+poddeploy status
+```
+
+### Build Failures
+
+```bash
+# Check build logs
+poddeploy build show <build-id>
+
+# Check worker logs
+docker-compose logs worker
+
+# Retry build
+poddeploy build trigger --repository myorg/myrepo --branch main --commit abc123 --tag latest
+```
+
+### Database Issues
+
+```bash
+# Reinitialize database
+poddeploy init
+
+# Check migrations (if using Alembic)
+alembic current
+alembic upgrade head
+```
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 🙏 Acknowledgments
+
+- Built with [FastAPI](https://fastapi.tiangolo.com/)
+- Container management via [Podman](https://podman.io/)
+- Task queue with [Celery](https://docs.celeryproject.org/)
+- Monitoring with [Prometheus](https://prometheus.io/)
+
+## 📧 Support
+
+For issues, questions, or contributions, please open an issue on GitHub.
+
+---
+
+**Made with ❤️ for the DevOps community**

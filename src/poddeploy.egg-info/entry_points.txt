@@ -1,0 +1,4 @@
+[console_scripts]
+poddeploy = poddeploy.cli.main:cli
+poddeploy-server = poddeploy.server.main:main
+poddeploy-worker = poddeploy.worker.main:main

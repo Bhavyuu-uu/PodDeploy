@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PodDeploy Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: #161b22;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #58a6ff;
+        }
+
+        .stat-label {
+            color: #8b949e;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .builds-section {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+
+        .builds-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+        }
+
+        select, button {
+            background: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #30363d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #30363d;
+        }
+
+        th {
+            color: #8b949e;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .status-success { background: #238636; color: #fff; }
+        .status-failed { background: #da3633; color: #fff; }
+        .status-in-progress { background: #1f6feb; color: #fff; }
+        .status-pending, .status-queued { background: #8b949e; color: #fff; }
+        .status-cancelled { background: #6e7681; color: #fff; }
+
+        .build-row {
+            cursor: pointer;
+        }
+
+        .build-row:hover {
+            background: #1c2128;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #161b22;
+            margin: 50px auto;
+            max-width: 800px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .close {
+            color: #8b949e;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #c9d1d9;
+        }
+
+        .build-log {
+            background: #0d1117;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .health-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .healthy { background: #238636; }
+        .unhealthy { background: #da3633; }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #8b949e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 PodDeploy Dashboard</h1>
+            <p>Automated Podman Container Build System</p>
+            <p style="margin-top: 10px;">
+                <span class="health-indicator" id="health-indicator"></span>
+                <span id="health-status">Loading...</span>
+            </p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="total-builds">0</div>
+                <div class="stat-label">Total Builds</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="success-builds">0</div>
+                <div class="stat-label">Successful</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="failed-builds">0</div>
+                <div class="stat-label">Failed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="in-progress-builds">0</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+
+        <div class="builds-section">
+            <div class="builds-header">
+                <h2>Recent Builds</h2>
+                <div class="filters">
+                    <select id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="success">Success</option>
+                        <option value="failed">Failed</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="pending">Pending</option>
+                        <option value="queued">Queued</option>
+                    </select>
+                    <button onclick="loadBuilds()">Refresh</button>
+                </div>
+            </div>
+
+            <div id="builds-loading" class="loading">Loading builds...</div>
+
+            <table id="builds-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Build ID</th>
+                        <th>Repository</th>
+                        <th>Branch</th>
+                        <th>Commit</th>
+                        <th>Status</th>
+                        <th>Duration</th>
+                        <th>Started</th>
+                    </tr>
+                </thead>
+                <tbody id="builds-body">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Build Details Modal -->
+    <div id="build-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Build Details</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <div class="loading">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin + '/api/v1';
+
+        // Load system health
+        async function loadHealth() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                const indicator = document.getElementById('health-indicator');
+                const status = document.getElementById('health-status');
+                
+                if (data.status === 'healthy') {
+                    indicator.className = 'health-indicator healthy';
+                    status.textContent = 'System Healthy';
+                } else {
+                    indicator.className = 'health-indicator unhealthy';
+                    status.textContent = 'System Unhealthy';
+                }
+            } catch (error) {
+                console.error('Failed to load health:', error);
+            }
+        }
+
+        // Load builds
+        async function loadBuilds() {
+            const statusFilter = document.getElementById('status-filter').value;
+            let url = `${API_BASE}/builds?limit=50`;
+            
+            if (statusFilter) {
+                url += `&status=${statusFilter}`;
+            }
+
+            try {
+                const response = await fetch(url);
+                const builds = await response.json();
+                
+                // Update stats
+                updateStats(builds);
+                
+                // Update table
+                const tbody = document.getElementById('builds-body');
+                tbody.innerHTML = '';
+                
+                builds.forEach(build => {
+                    const row = createBuildRow(build);
+                    tbody.appendChild(row);
+                });
+                
+                document.getElementById('builds-loading').style.display = 'none';
+                document.getElementById('builds-table').style.display = 'table';
+            } catch (error) {
+                console.error('Failed to load builds:', error);
+                document.getElementById('builds-loading').textContent = 'Failed to load builds';
+            }
+        }
+
+        function updateStats(builds) {
+            const total = builds.length;
+            const success = builds.filter(b => b.status === 'success').length;
+            const failed = builds.filter(b => b.status === 'failed').length;
+            const inProgress = builds.filter(b => b.status === 'in_progress').length;
+            
+            document.getElementById('total-builds').textContent = total;
+            document.getElementById('success-builds').textContent = success;
+            document.getElementById('failed-builds').textContent = failed;
+            document.getElementById('in-progress-builds').textContent = inProgress;
+        }
+
+        function createBuildRow(build) {
+            const row = document.createElement('tr');
+            row.className = 'build-row';
+            row.onclick = () => showBuildDetails(build.build_id);
+            
+            const statusClass = `status status-${build.status.replace('_', '-')}`;
+            const duration = build.duration_seconds ? `${build.duration_seconds}s` : '-';
+            const started = build.started_at ? new Date(build.started_at).toLocaleString() : '-';
+            
+            row.innerHTML = `
+                <td>${build.build_id.substring(0, 8)}</td>
+                <td>${build.repository}</td>
+                <td>${build.branch}</td>
+                <td>${build.commit_sha.substring(0, 8)}</td>
+                <td><span class="${statusClass}">${build.status}</span></td>
+                <td>${duration}</td>
+                <td>${started}</td>
+            `;
+            
+            return row;
+        }
+
+        async function showBuildDetails(buildId) {
+            const modal = document.getElementById('build-modal');
+            const modalBody = document.getElementById('modal-body');
+            
+            modal.style.display = 'block';
+            modalBody.innerHTML = '<div class="loading">Loading...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/builds/${buildId}`);
+                const build = await response.json();
+                
+                const statusClass = `status status-${build.status.replace('_', '-')}`;
+                
+                modalBody.innerHTML = `
+                    <h3>Build Information</h3>
+                    <p><strong>Build ID:</strong> ${build.build_id}</p>
+                    <p><strong>Repository:</strong> ${build.repository}</p>
+                    <p><strong>Branch:</strong> ${build.branch}</p>
+                    <p><strong>Commit:</strong> ${build.commit_sha}</p>
+                    <p><strong>Commit Message:</strong> ${build.commit_message || '-'}</p>
+                    <p><strong>Author:</strong> ${build.author || '-'}</p>
+                    <p><strong>Image Tag:</strong> ${build.image_tag}</p>
+                    <p><strong>Status:</strong> <span class="${statusClass}">${build.status}</span></p>
+                    ${build.duration_seconds ? `<p><strong>Duration:</strong> ${build.duration_seconds}s</p>` : ''}
+                    ${build.error_message ? `<p><strong>Error:</strong> <span style="color: #da3633;">${build.error_message}</span></p>` : ''}
+                    
+                    ${build.build_log ? `
+                        <h3 style="margin-top: 20px;">Build Log</h3>
+                        <div class="build-log">${build.build_log}</div>
+                    ` : ''}
+                `;
+            } catch (error) {
+                console.error('Failed to load build details:', error);
+                modalBody.innerHTML = '<p style="color: #da3633;">Failed to load build details</p>';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('build-modal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('build-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Initialize
+        loadHealth();
+        loadBuilds();
+
+        // Refresh every 10 seconds
+        setInterval(() => {
+            loadHealth();
+            loadBuilds();
+        }, 10000);
+
+        // Filter change handler
+        document.getElementById('status-filter').addEventListener('change', loadBuilds);
+    </script>
+</body>
+</html>
